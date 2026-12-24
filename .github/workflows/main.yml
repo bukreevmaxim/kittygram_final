@@ -117,6 +117,14 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Create project directory
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          script: mkdir -p ~/kittygram
+
       - name: Copy docker-compose.production.yml to server
         uses: appleboy/scp-action@v0.1.7
         with:
@@ -124,7 +132,7 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_KEY }}
           source: docker-compose.production.yml
-          target: ~/
+          target: ~/kittygram/
 
       - name: Deploy with Docker Compose
         uses: appleboy/ssh-action@v1.0.3
@@ -133,7 +141,7 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_KEY }}
           script: |
-            cd ~
+            cd ~/kittygram
             sudo docker compose -f docker-compose.production.yml pull
-            sudo docker compose -f docker-compose.production.yml up -d
+            sudo docker compose -f docker-compose.production.yml up -d --remove-orphans
             sudo docker system prune -f
