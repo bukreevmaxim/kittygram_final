@@ -3,7 +3,7 @@ name: Kittygram workflow
 on:
   push:
     branches:
-      - main
+      - '**'
 
 jobs:
   tests:
@@ -77,6 +77,7 @@ jobs:
 
   build_and_push:
     needs: tests
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     strategy:
@@ -111,19 +112,12 @@ jobs:
 
   deploy:
     needs: build_and_push
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-
-      - name: Create project directory
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_KEY }}
-          script: mkdir -p ~/kittygram
 
       - name: Copy docker-compose.production.yml to server
         uses: appleboy/scp-action@v0.1.7
@@ -132,7 +126,7 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_KEY }}
           source: docker-compose.production.yml
-          target: ~/kittygram/
+          target: ~/
 
       - name: Deploy with Docker Compose
         uses: appleboy/ssh-action@v1.0.3
@@ -141,7 +135,7 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_KEY }}
           script: |
-            cd ~/kittygram
+            cd ~
             sudo docker compose -f docker-compose.production.yml pull
-            sudo docker compose -f docker-compose.production.yml up -d --remove-orphans
+            sudo docker compose -f docker-compose.production.yml up -d
             sudo docker system prune -f
